@@ -1,0 +1,79 @@
+/* Chanukah Menorah: inline SVG styled with CSS. Everything is scoped under .cmnr. */
+.cmnr{--w:140px;box-sizing:border-box;position:relative;display:inline-block;line-height:1;vertical-align:middle;text-align:left}
+.cmnr *,.cmnr *::before,.cmnr *::after{box-sizing:border-box}
+.cmnr--small{--w:96px}.cmnr--large{--w:190px}
+.cmnr__inner{display:block}
+.cmnr__art{display:block;width:var(--w);max-width:100%}
+.cmnr__svg{display:block;width:100%;height:auto;overflow:visible}
+.cmnr.is-off,.cmnr.is-hidden{display:none!important}
+/* Metal */
+.cmnr__s1{stop-color:#8a5a00}.cmnr__s2{stop-color:#ffe08a}.cmnr__s3{stop-color:#a9760f}
+.cmnr--circle.cmnr--gold .cmnr__s1{stop-color:#6b4500}.cmnr--circle.cmnr--gold .cmnr__s2{stop-color:#f0c95c}.cmnr--circle.cmnr--gold .cmnr__s3{stop-color:#86590a}
+.cmnr--silver .cmnr__s1{stop-color:#5f6873}.cmnr--silver .cmnr__s2{stop-color:#f4f7fa}.cmnr--silver .cmnr__s3{stop-color:#87919e}
+/* Candles */
+.cmnr__candle{fill:#f7f9ff;stroke:rgba(0,0,0,.18);stroke-width:.6}
+.cmnr__wick{stroke:#3b2f2a;stroke-width:1.3;stroke-linecap:round;fill:none}
+.cmnr--c-blue .cmnr__slot--1 .cmnr__candle,.cmnr--c-blue .cmnr__slot--3 .cmnr__candle,.cmnr--c-blue .cmnr__slot--5 .cmnr__candle,.cmnr--c-blue .cmnr__slot--7 .cmnr__candle{fill:#2f6fdc}
+.cmnr--c-white .cmnr__candle{fill:#fbf7ea}
+.cmnr--c-rainbow .cmnr__slot--1 .cmnr__candle{fill:#e2473d}.cmnr--c-rainbow .cmnr__slot--2 .cmnr__candle{fill:#f08a24}
+.cmnr--c-rainbow .cmnr__slot--3 .cmnr__candle{fill:#f4c430}.cmnr--c-rainbow .cmnr__slot--4 .cmnr__candle{fill:#3fae5a}
+.cmnr--c-rainbow .cmnr__slot--5 .cmnr__candle{fill:#2f6fdc}.cmnr--c-rainbow .cmnr__slot--6 .cmnr__candle{fill:#5b4bc4}
+.cmnr--c-rainbow .cmnr__slot--7 .cmnr__candle{fill:#9a4fc0}.cmnr--c-rainbow .cmnr__slot--8 .cmnr__candle{fill:#e467a6}
+.cmnr__slot.is-empty .cmnr__candle,.cmnr__slot.is-empty .cmnr__wick{display:none}
+/* Flames: hidden until lit, then lit one by one (shammash first, newest candle next). */
+.cmnr__fl{opacity:0;transform-box:fill-box;transform-origin:50% 100%}
+.cmnr{--k:1.5}.cmnr--speed-slow{--k:2}.cmnr--speed-quick{--k:1}
+.cmnr__slot.is-lit .cmnr__fl{animation:cmnr-ignite calc(.7s*var(--k)) cubic-bezier(.2,.9,.3,1.3) both}
+/* 1) Candles are placed right to left, 2) the shammash (middle) is lit, 3) candles are lit left to right, newest first. */
+.cmnr__slot.is-lit:not(.cmnr__slot--s) .cmnr__candle,.cmnr__slot.is-lit:not(.cmnr__slot--s) .cmnr__wick{animation:cmnr-place calc(.45s*var(--k)) cubic-bezier(.2,.8,.3,1) both}
+.cmnr--n1{--cmnr-base:0.80s}.cmnr--n2{--cmnr-base:1.15s}.cmnr--n3{--cmnr-base:1.50s}.cmnr--n4{--cmnr-base:1.85s}.cmnr--n5{--cmnr-base:2.20s}.cmnr--n6{--cmnr-base:2.55s}.cmnr--n7{--cmnr-base:2.90s}.cmnr--n8{--cmnr-base:3.25s}
+.cmnr .cmnr__slot--1.is-lit .cmnr__candle,.cmnr .cmnr__slot--1.is-lit .cmnr__wick{animation-delay:calc(0.25s*var(--k))}.cmnr .cmnr__slot--2.is-lit .cmnr__candle,.cmnr .cmnr__slot--2.is-lit .cmnr__wick{animation-delay:calc(0.60s*var(--k))}.cmnr .cmnr__slot--3.is-lit .cmnr__candle,.cmnr .cmnr__slot--3.is-lit .cmnr__wick{animation-delay:calc(0.95s*var(--k))}.cmnr .cmnr__slot--4.is-lit .cmnr__candle,.cmnr .cmnr__slot--4.is-lit .cmnr__wick{animation-delay:calc(1.30s*var(--k))}.cmnr .cmnr__slot--5.is-lit .cmnr__candle,.cmnr .cmnr__slot--5.is-lit .cmnr__wick{animation-delay:calc(1.65s*var(--k))}.cmnr .cmnr__slot--6.is-lit .cmnr__candle,.cmnr .cmnr__slot--6.is-lit .cmnr__wick{animation-delay:calc(2.00s*var(--k))}.cmnr .cmnr__slot--7.is-lit .cmnr__candle,.cmnr .cmnr__slot--7.is-lit .cmnr__wick{animation-delay:calc(2.35s*var(--k))}.cmnr .cmnr__slot--8.is-lit .cmnr__candle,.cmnr .cmnr__slot--8.is-lit .cmnr__wick{animation-delay:calc(2.70s*var(--k))}
+.cmnr .cmnr-o0 .cmnr__fl{animation-delay:calc(var(--cmnr-base,.3s)*var(--k))}.cmnr .cmnr-o1 .cmnr__fl{animation-delay:calc((var(--cmnr-base,.3s) + 0.70s)*var(--k))}.cmnr .cmnr-o2 .cmnr__fl{animation-delay:calc((var(--cmnr-base,.3s) + 1.15s)*var(--k))}.cmnr .cmnr-o3 .cmnr__fl{animation-delay:calc((var(--cmnr-base,.3s) + 1.60s)*var(--k))}.cmnr .cmnr-o4 .cmnr__fl{animation-delay:calc((var(--cmnr-base,.3s) + 2.05s)*var(--k))}.cmnr .cmnr-o5 .cmnr__fl{animation-delay:calc((var(--cmnr-base,.3s) + 2.50s)*var(--k))}.cmnr .cmnr-o6 .cmnr__fl{animation-delay:calc((var(--cmnr-base,.3s) + 2.95s)*var(--k))}.cmnr .cmnr-o7 .cmnr__fl{animation-delay:calc((var(--cmnr-base,.3s) + 3.40s)*var(--k))}.cmnr .cmnr-o8 .cmnr__fl{animation-delay:calc((var(--cmnr-base,.3s) + 3.85s)*var(--k))}
+.cmnr__flame{transform-box:fill-box;transform-origin:50% 100%;animation:cmnr-flicker 1.7s ease-in-out infinite alternate}
+.cmnr__slot:nth-child(2n) .cmnr__flame{animation-duration:1.3s}.cmnr__slot:nth-child(3n) .cmnr__flame{animation-duration:2.1s}
+.cmnr__glow{animation:cmnr-glow 2.3s ease-in-out infinite alternate}
+@keyframes cmnr-place{0%{opacity:0;transform:translateY(-14px)}100%{opacity:1;transform:none}}
+@keyframes cmnr-ignite{0%{opacity:0;transform:scale(.1)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
+@keyframes cmnr-flicker{0%{transform:scale(1,1) skewX(0)}30%{transform:scale(.94,1.06) skewX(2deg)}60%{transform:scale(1.04,.96) skewX(-2deg)}100%{transform:scale(.97,1.04) skewX(1deg)}}
+@keyframes cmnr-glow{from{opacity:.65}to{opacity:1}}
+/* Soft circle background */
+.cmnr--circle .cmnr__inner{display:flex;flex-direction:column;align-items:center;justify-content:center;width:calc(var(--w)*1.4);height:calc(var(--w)*1.4);padding:calc(var(--w)*.18);border-radius:50%;background:radial-gradient(circle,var(--cmnr-bg,#f6e3a1) 0,var(--cmnr-bg,#f6e3a1) 62%,transparent 71%)}
+.cmnr--circle .cmnr__art{width:calc(var(--w)*.92)}
+/* Message beneath the menorah (corner, shortcode, preview) */
+.cmnr:not(.cmnr--banner) .cmnr__inner{text-align:center}
+.cmnr:not(.cmnr--banner) .cmnr__text{display:block;margin-top:calc(var(--w)*.04);text-align:center}
+.cmnr:not(.cmnr--banner) .cmnr__greet{display:block;color:var(--cmnr-ink,#1d3f8a);font:700 calc(var(--w)*.125)/1.15 Georgia,"Times New Roman",serif;letter-spacing:.01em;text-shadow:0 0 3px rgba(255,255,255,.9),0 0 8px rgba(255,255,255,.6);white-space:normal;max-width:calc(var(--w)*1.3);margin:0 auto}
+.cmnr--circle:not(.cmnr--banner) .cmnr__greet{text-shadow:none;max-width:calc(var(--w)*1.0)}
+/* Corner */
+.cmnr--corner{position:fixed;z-index:9999;margin:16px;pointer-events:none}
+.cmnr--top-right{top:0;right:0}.cmnr--top-left{top:0;left:0}
+.cmnr--bottom-right{bottom:0;right:0}.cmnr--bottom-left{bottom:0;left:0}
+.admin-bar .cmnr--top-right,.admin-bar .cmnr--top-left{top:32px}
+@media (max-width:782px){.admin-bar .cmnr--top-right,.admin-bar .cmnr--top-left{top:46px}}
+@media (max-width:600px){.cmnr--hide-mobile{display:none!important}}
+/* Banner */
+.cmnr--banner{--w:132px;display:block;width:100%;margin:0;padding:12px 48px 22px;background:linear-gradient(100deg,#0b2556,#173f85 55%,#0b2556);color:#fff;text-align:center}
+.cmnr--banner.cmnr--small{--w:104px}.cmnr--banner.cmnr--large{--w:172px}
+.cmnr--banner .cmnr__inner{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap}
+.cmnr--banner .cmnr__text{display:flex;flex-direction:column;gap:6px;text-align:left}
+.cmnr--banner .cmnr__greet{display:block;color:#ffd970;font:700 clamp(18px,2.6vw,26px)/1.15 Georgia,"Times New Roman",serif;letter-spacing:.01em}
+.cmnr__night{display:block;color:#e9efff;font:500 14px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.cmnr__night:empty{display:none}
+/* Close button, hard-reset against theme button styles. */
+.cmnr button.cmnr__close{all:unset;box-sizing:border-box;pointer-events:auto;cursor:pointer}
+.cmnr button.cmnr__close,.cmnr button.cmnr__close:hover,.cmnr button.cmnr__close:focus,.cmnr button.cmnr__close:active{position:absolute;top:0;right:0;display:block;width:22px;height:22px;min-width:0;min-height:0;padding:0!important;margin:0!important;border:0!important;border-radius:50%!important;background:rgba(0,0,0,.55)!important;box-shadow:none!important;color:#fff!important;font:16px/22px system-ui,sans-serif!important;text-align:center!important;text-shadow:none!important;text-transform:none!important;letter-spacing:0!important;transform:none!important;opacity:.6;outline:0}
+.cmnr button.cmnr__close:hover,.cmnr button.cmnr__close:focus-visible{opacity:1}
+.cmnr button.cmnr__close:focus-visible{outline:2px solid #ffd970!important;outline-offset:2px}
+.cmnr--circle button.cmnr__close{top:8%!important;right:8%!important}
+.cmnr--banner button.cmnr__close,.cmnr--banner button.cmnr__close:hover,.cmnr--banner button.cmnr__close:focus,.cmnr--banner button.cmnr__close:active{top:50%;right:14px;margin-top:-11px!important;background:rgba(255,255,255,.18)!important}
+@media (max-width:600px){.cmnr--banner{padding:10px 40px 18px}.cmnr--banner.cmnr--placed{padding:10px 16px 18px}.cmnr--banner .cmnr__inner{gap:10px}}
+@media (prefers-reduced-motion:reduce){.cmnr__slot.is-lit .cmnr__fl{animation:none;opacity:1}.cmnr__slot.is-lit .cmnr__candle,.cmnr__slot.is-lit .cmnr__wick{animation:none}.cmnr__flame,.cmnr__glow{animation:none}}
+/* Click to light again: the menorah is a button, hard-reset against theme button styles. */
+.cmnr button.cmnr__replay{all:unset;box-sizing:border-box;display:block;cursor:pointer;pointer-events:auto}
+.cmnr button.cmnr__replay,.cmnr button.cmnr__replay:hover,.cmnr button.cmnr__replay:focus,.cmnr button.cmnr__replay:active{width:auto;height:auto;min-width:0;min-height:0;padding:0!important;margin:0 auto!important;border:0!important;border-radius:8px!important;background:transparent!important;box-shadow:none!important;color:inherit!important;text-shadow:none!important;transform:none!important;opacity:1!important;filter:none!important;outline:0}
+.cmnr button.cmnr__replay:focus-visible{outline:2px solid #ffd970!important;outline-offset:3px}
+.cmnr.is-unlit button.cmnr__replay{cursor:default}
+.cmnr.is-replay .cmnr__fl,.cmnr.is-replay .cmnr__candle,.cmnr.is-replay .cmnr__wick{animation:none!important}
+.cmnr--banner button.cmnr__replay,.cmnr--banner button.cmnr__replay:hover,.cmnr--banner button.cmnr__replay:focus,.cmnr--banner button.cmnr__replay:active{margin:0!important}
+/* Banner placed in content with [chanukah_banner] or [chanukah_menorah style="banner"] */
+.cmnr--banner.cmnr--placed{margin:1.5em 0;padding:14px 24px 24px;border-radius:10px;max-width:100%}

@@ -1,0 +1,18 @@
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+# Dependencies and builds
+node_modules/
+vendor/
+/build/
+/dist/
+*.zip
+*.log
+# Secrets and local config
+.env
+.env.*
+*.pem
+*.key
