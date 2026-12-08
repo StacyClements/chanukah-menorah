@@ -103,12 +103,18 @@ function cmnr_checkbox( $s, $key, $label ) {
 /**
  * Render a select.
  *
- * @param array  $s   Settings.
- * @param string $key Setting key.
+ * @param array  $s      Settings.
+ * @param string $key    Setting key.
+ * @param string $picker Optional id of the page list this select shows and hides.
  */
-function cmnr_select( $s, $key ) {
+function cmnr_select( $s, $key, $picker = '' ) {
 	$choices = cmnr_choices();
-	printf( '<select id="cmnr-%1$s" name="%2$s[%1$s]">', esc_attr( $key ), esc_attr( CMNR_OPTION ) );
+	printf(
+		'<select id="cmnr-%1$s" name="%2$s[%1$s]"%3$s>',
+		esc_attr( $key ),
+		esc_attr( CMNR_OPTION ),
+		'' !== $picker ? ' data-cmnr-picker="' . esc_attr( $picker ) . '"' : ''
+	);
 	foreach ( $choices[ $key ] as $value => $label ) {
 		printf( '<option value="%1$s" %2$s>%3$s</option>', esc_attr( $value ), selected( (string) $s[ $key ], (string) $value, false ), esc_html( $label ) );
 	}
@@ -116,29 +122,44 @@ function cmnr_select( $s, $key ) {
 }
 
 /**
- * Render the checklist of pages for "Only the pages I pick".
+ * Published pages for the page lists, fetched once per request.
  *
- * @param array $s Settings.
+ * @return WP_Post[]
  */
-function cmnr_page_picker( $s ) {
-	$picked = is_array( $s['page_ids'] ) ? $s['page_ids'] : array();
-	$pages  = get_pages(
-		array(
-			'post_status' => 'publish',
-			'sort_column' => 'menu_order,post_title',
-			'number'      => 500,
-		)
-	);
-	$name   = CMNR_OPTION . '[page_ids][]';
-	echo '<fieldset id="cmnr-page-picker" style="margin-top:10px;max-height:260px;overflow:auto;padding:8px 12px;background:#fff;border:1px solid #dcdcde;border-radius:4px;max-width:420px">';
-	echo '<legend class="screen-reader-text">' . esc_html__( 'Pages to show the menorah on', 'chanukah-menorah' ) . '</legend>';
+function cmnr_picker_pages() {
+	static $pages = null;
+	if ( null === $pages ) {
+		$pages = get_pages(
+			array(
+				'post_status' => 'publish',
+				'sort_column' => 'menu_order,post_title',
+				'number'      => 500,
+			)
+		);
+		$pages = is_array( $pages ) ? $pages : array();
+	}
+	return $pages;
+}
+
+/**
+ * Render a checklist of pages for "Only the pages I pick".
+ *
+ * @param array  $s      Settings.
+ * @param string $key    page_ids (corner) or banner_page_ids (banner).
+ * @param string $legend Screen-reader label for the list.
+ */
+function cmnr_page_picker( $s, $key, $legend ) {
+	$picked = is_array( $s[ $key ] ) ? $s[ $key ] : array();
+	$name   = CMNR_OPTION . '[' . $key . '][]';
+	echo '<fieldset id="' . esc_attr( 'cmnr-picker-' . $key ) . '" style="margin-top:10px;max-height:260px;overflow:auto;padding:8px 12px;background:#fff;border:1px solid #dcdcde;border-radius:4px;max-width:420px">';
+	echo '<legend class="screen-reader-text">' . esc_html( $legend ) . '</legend>';
 	printf(
 		'<label style="display:block;margin:4px 0"><input type="checkbox" name="%1$s" value="front" %2$s /> <strong>%3$s</strong></label>',
 		esc_attr( $name ),
 		checked( in_array( 'front', $picked, true ), true, false ),
 		esc_html__( 'Home page', 'chanukah-menorah' )
 	);
-	foreach ( $pages as $page ) {
+	foreach ( cmnr_picker_pages() as $page ) {
 		$depth = count( get_post_ancestors( $page ) );
 		printf(
 			'<label style="display:block;margin:4px 0 4px %1$dpx"><input type="checkbox" name="%2$s" value="%3$d" %4$s /> %5$s</label>',
@@ -150,7 +171,6 @@ function cmnr_page_picker( $s ) {
 		);
 	}
 	echo '</fieldset>';
-	echo '<p class="description">' . esc_html__( 'Used when "Only the pages I pick" is chosen, for the corner menorah or top banner. Shortcodes work on any page.', 'chanukah-menorah' ) . '</p>';
 }
 
 /**
@@ -201,18 +221,25 @@ function cmnr_render_settings_page() {
 					<td><?php cmnr_checkbox( $s, 'enabled', __( 'Turn the menorah on', 'chanukah-menorah' ) ); ?></td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="cmnr-display"><?php esc_html_e( 'Display as', 'chanukah-menorah' ); ?></label></th>
-					<td><?php cmnr_select( $s, 'display' ); ?>
-						<p class="description"><?php esc_html_e( 'You can also place one inside any post or page: [chanukah_menorah] for the menorah, or [chanukah_banner] for the banner. Add message="Your text" to either one to use a different message there.', 'chanukah-menorah' ); ?></p></td>
+					<th scope="row"><?php esc_html_e( 'Corner menorah', 'chanukah-menorah' ); ?></th>
+					<td><?php cmnr_checkbox( $s, 'corner', __( 'Show a menorah in a corner of the screen', 'chanukah-menorah' ) ); ?>
+						<p><label for="cmnr-position"><?php esc_html_e( 'Corner', 'chanukah-menorah' ); ?></label>
+							<?php cmnr_select( $s, 'position' ); ?>
+							<label for="cmnr-pages" style="margin-left:12px"><?php esc_html_e( 'Where', 'chanukah-menorah' ); ?></label>
+							<?php cmnr_select( $s, 'pages', 'cmnr-picker-page_ids' ); ?></p>
+						<?php cmnr_page_picker( $s, 'page_ids', __( 'Pages to show the corner menorah on', 'chanukah-menorah' ) ); ?></td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="cmnr-pages"><?php esc_html_e( 'Where', 'chanukah-menorah' ); ?></label></th>
-					<td><?php cmnr_select( $s, 'pages' ); ?>
-						<?php cmnr_page_picker( $s ); ?></td>
+					<th scope="row"><?php esc_html_e( 'Top banner', 'chanukah-menorah' ); ?></th>
+					<td><?php cmnr_checkbox( $s, 'banner', __( 'Show a banner across the top of the page', 'chanukah-menorah' ) ); ?>
+						<p><label for="cmnr-banner_pages"><?php esc_html_e( 'Where', 'chanukah-menorah' ); ?></label>
+							<?php cmnr_select( $s, 'banner_pages', 'cmnr-picker-banner_page_ids' ); ?></p>
+						<?php cmnr_page_picker( $s, 'banner_page_ids', __( 'Pages to show the banner on', 'chanukah-menorah' ) ); ?>
+						<p class="description"><?php esc_html_e( 'Turn on both to show the banner and the corner menorah together. On pages with both, the message appears in the banner only.', 'chanukah-menorah' ); ?></p></td>
 				</tr>
 				<tr>
-					<th scope="row"><label for="cmnr-position"><?php esc_html_e( 'Corner', 'chanukah-menorah' ); ?></label></th>
-					<td><?php cmnr_select( $s, 'position' ); ?></td>
+					<th scope="row"><?php esc_html_e( 'Shortcodes', 'chanukah-menorah' ); ?></th>
+					<td><p class="description" style="margin-top:0"><?php esc_html_e( 'You can also place one inside any post or page: [chanukah_menorah] for the menorah, or [chanukah_banner] for the banner. Add message="Your text" to either one to use a different message there. Shortcodes work on any page, even with both boxes above unticked.', 'chanukah-menorah' ); ?></p></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="cmnr-message"><?php esc_html_e( 'Message', 'chanukah-menorah' ); ?></label></th>
@@ -261,7 +288,7 @@ function cmnr_render_settings_page() {
 					<th scope="row"><?php esc_html_e( 'Extras', 'chanukah-menorah' ); ?></th>
 					<td>
 						<?php cmnr_checkbox( $s, 'replay', __( 'Visitors can click the menorah to watch it light again', 'chanukah-menorah' ) ); ?><br />
-						<?php cmnr_checkbox( $s, 'closable', __( 'Show a small × so visitors can hide it', 'chanukah-menorah' ) ); ?><br />
+						<?php cmnr_checkbox( $s, 'closable', __( 'Show a small × so visitors can hide the corner menorah or banner for their visit', 'chanukah-menorah' ) ); ?><br />
 						<?php cmnr_checkbox( $s, 'hide_mobile', __( 'Hide the corner menorah on small screens (phones)', 'chanukah-menorah' ) ); ?>
 					</td>
 				</tr>

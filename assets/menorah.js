@@ -47,8 +47,9 @@
 		el.setAttribute('data-night', String(night));
 	}
 
-	function hiddenThisVisit() {
-		try { return window.sessionStorage.getItem(KEY) === '1'; } catch (e) { return false; }
+	// The corner and the banner each remember their own ×, so hiding one keeps the other.
+	function hiddenThisVisit(which) {
+		try { return window.sessionStorage.getItem(KEY + '-' + which) === '1'; } catch (e) { return false; }
 	}
 
 	function setup(el) {
@@ -60,7 +61,8 @@
 		if (el.classList.contains('cmnr--banner') && document.body && el.parentNode === document.body && document.body.firstChild !== el) {
 			document.body.insertBefore(el, document.body.firstChild);
 		}
-		if (el.hasAttribute('data-cmnr-closable') && hiddenThisVisit()) {
+		var which = el.getAttribute('data-cmnr-closable') === 'banner' ? 'banner' : 'corner';
+		if (el.hasAttribute('data-cmnr-closable') && hiddenThisVisit(which)) {
 			el.classList.add('is-hidden');
 			return;
 		}
@@ -68,7 +70,7 @@
 		if (close) {
 			close.addEventListener('click', function () {
 				el.classList.add('is-hidden');
-				try { window.sessionStorage.setItem(KEY, '1'); } catch (e) {}
+				try { window.sessionStorage.setItem(KEY + '-' + which, '1'); } catch (e) {}
 			});
 		}
 
