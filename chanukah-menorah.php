@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Chanukah Menorah
- * Description:       Shows a menorah in a corner, a banner or a shortcode that lights the right number of candles for each night of Chanukah. Pure SVG and CSS, no external requests.
- * Version:           1.1
+ * Description:       Shows a menorah in a corner, a banner across the top (or both at once) or a shortcode that lights the right number of candles for each night of Chanukah. Pure SVG and CSS, no external requests.
+ * Version:           1.2
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Stacy M. Clements, Milepost 42
@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CMNR_VERSION', '1.1' );
+define( 'CMNR_VERSION', '1.2' );
 define( 'CMNR_OPTION', 'cmnr_settings' );
 define( 'CMNR_URL', plugin_dir_url( __FILE__ ) );
 
@@ -41,9 +41,12 @@ require_once __DIR__ . '/includes/calendar.php';
 function cmnr_defaults() {
 	return array(
 		'enabled'     => 1,
-		'display'     => 'corner',
-		'pages'       => 'all',
+		'corner'      => 1,
+		'banner'      => 0,
+		'pages'       => 'all', // Where the corner menorah shows.
 		'page_ids'    => array(),
+		'banner_pages'    => 'all', // Where the banner shows.
+		'banner_page_ids' => array(),
 		'position'    => 'bottom-right',
 		'size'        => 'medium',
 		'metal'       => 'gold',
@@ -76,16 +79,8 @@ function cmnr_choices() {
 		$test[ (string) $i ] = sprintf( __( 'Night %d', 'chanukah-menorah' ), $i );
 	}
 	return array(
-		'display'    => array(
-			'corner' => __( 'Corner of the screen', 'chanukah-menorah' ),
-			'banner' => __( 'Banner across the top of the page', 'chanukah-menorah' ),
-			'none'   => __( 'Only where I use a shortcode', 'chanukah-menorah' ),
-		),
-		'pages'      => array(
-			'all'   => __( 'Every page', 'chanukah-menorah' ),
-			'front'    => __( 'Home page only', 'chanukah-menorah' ),
-			'selected' => __( 'Only the pages I pick', 'chanukah-menorah' ),
-		),
+		'pages'      => cmnr_page_choices(),
+		'banner_pages' => cmnr_page_choices(),
 		'position'   => array(
 			'bottom-right' => __( 'Bottom right', 'chanukah-menorah' ),
 			'bottom-left'  => __( 'Bottom left', 'chanukah-menorah' ),
@@ -128,6 +123,19 @@ function cmnr_choices() {
 }
 
 /**
+ * Choices for where the corner menorah or the banner shows.
+ *
+ * @return array
+ */
+function cmnr_page_choices() {
+	return array(
+		'all'      => __( 'Every page', 'chanukah-menorah' ),
+		'front'    => __( 'Home page only', 'chanukah-menorah' ),
+		'selected' => __( 'Only the pages I pick', 'chanukah-menorah' ),
+	);
+}
+
+/**
  * Get settings merged with defaults. Cached per request.
  *
  * @return array
@@ -142,6 +150,19 @@ function cmnr_get_settings() {
 			$saved['message'] = $saved['greeting'];
 		}
 		unset( $saved['greeting'] );
+		// Before 1.2 one "display" setting chose the corner, the banner or neither, and
+		// one "Where" applied to it. Keep what was showing, with the same pages.
+		if ( isset( $saved['display'] ) && ! isset( $saved['corner'] ) ) {
+			$saved['corner'] = 'corner' === $saved['display'] ? 1 : 0;
+			$saved['banner'] = 'banner' === $saved['display'] ? 1 : 0;
+			if ( isset( $saved['pages'] ) ) {
+				$saved['banner_pages'] = $saved['pages'];
+			}
+			if ( isset( $saved['page_ids'] ) ) {
+				$saved['banner_page_ids'] = $saved['page_ids'];
+			}
+		}
+		unset( $saved['display'] );
 		$settings = wp_parse_args( $saved, cmnr_defaults() );
 	}
 	return $settings;
@@ -171,7 +192,7 @@ function cmnr_sanitize( $input ) {
 	$input = is_array( $input ) ? $input : array();
 	$out   = cmnr_defaults();
 
-	foreach ( array( 'enabled', 'closable', 'replay', 'hide_mobile' ) as $key ) {
+	foreach ( array( 'enabled', 'corner', 'banner', 'closable', 'replay', 'hide_mobile' ) as $key ) {
 		$out[ $key ] = empty( $input[ $key ] ) ? 0 : 1;
 	}
 
@@ -180,22 +201,13 @@ function cmnr_sanitize( $input ) {
 		$out[ $key ] = array_key_exists( $value, $allowed ) ? $value : $out[ $key ];
 	}
 
-	// Picked pages: 'front' (the home page) or IDs of published pages. Anything else is dropped.
-	$out['page_ids'] = array();
-	$picked          = isset( $input['page_ids'] ) && is_array( $input['page_ids'] ) ? $input['page_ids'] : array();
-	foreach ( $picked as $value ) {
-		if ( 'front' === $value ) {
-			$out['page_ids'][] = 'front';
-			continue;
-		}
-		$id = is_scalar( $value ) ? absint( $value ) : 0;
-		if ( $id && 'page' === get_post_type( $id ) && 'publish' === get_post_status( $id ) ) {
-			$out['page_ids'][] = (string) $id;
-		}
+	$out['page_ids']        = cmnr_clean_page_ids( isset( $input['page_ids'] ) ? $input['page_ids'] : array() );
+	$out['banner_page_ids'] = cmnr_clean_page_ids( isset( $input['banner_page_ids'] ) ? $input['banner_page_ids'] : array() );
+	if ( $out['corner'] && 'selected' === $out['pages'] && ! $out['page_ids'] ) {
+		add_settings_error( CMNR_OPTION, 'cmnr_pages', __( 'You chose "Only the pages I pick" for the corner menorah but did not pick any pages, so it will not show anywhere.', 'chanukah-menorah' ), 'warning' );
 	}
-	$out['page_ids'] = array_values( array_unique( array_slice( $out['page_ids'], 0, 500 ) ) );
-	if ( 'selected' === $out['pages'] && ! $out['page_ids'] ) {
-		add_settings_error( CMNR_OPTION, 'cmnr_pages', __( 'You chose "Only the pages I pick" but did not pick any pages, so the menorah will only show where you use a shortcode.', 'chanukah-menorah' ), 'warning' );
+	if ( $out['banner'] && 'selected' === $out['banner_pages'] && ! $out['banner_page_ids'] ) {
+		add_settings_error( CMNR_OPTION, 'cmnr_banner_pages', __( 'You chose "Only the pages I pick" for the banner but did not pick any pages, so it will not show anywhere.', 'chanukah-menorah' ), 'warning' );
 	}
 
 	$time = cmnr_clean_time( isset( $input['switch_time'] ) ? $input['switch_time'] : '' );
@@ -214,6 +226,29 @@ function cmnr_sanitize( $input ) {
 	}
 
 	return $out;
+}
+
+/**
+ * Clean a list of picked pages: 'front' (the home page) or IDs of published pages.
+ * Anything else is dropped.
+ *
+ * @param mixed $picked Raw list.
+ * @return string[]
+ */
+function cmnr_clean_page_ids( $picked ) {
+	$out    = array();
+	$picked = is_array( $picked ) ? array_slice( $picked, 0, 500 ) : array();
+	foreach ( $picked as $value ) {
+		if ( 'front' === $value ) {
+			$out[] = 'front';
+			continue;
+		}
+		$id = is_scalar( $value ) ? absint( $value ) : 0;
+		if ( $id && 'page' === get_post_type( $id ) && 'publish' === get_post_status( $id ) ) {
+			$out[] = (string) $id;
+		}
+	}
+	return array_values( array_unique( $out ) );
 }
 
 /**
@@ -291,22 +326,33 @@ function cmnr_state() {
 }
 
 /**
- * Whether the automatic (corner or banner) menorah should appear on this request.
+ * Whether the automatic corner menorah or top banner should appear on this request.
  *
+ * @param string $which corner or banner.
  * @return bool
  */
-function cmnr_should_auto() {
+function cmnr_should_auto( $which ) {
+	static $cache = array();
+	if ( isset( $cache[ $which ] ) ) {
+		return $cache[ $which ];
+	}
+	$cache[ $which ] = false;
+	if ( ! in_array( $which, array( 'corner', 'banner' ), true ) ) {
+		return false;
+	}
 	if ( is_admin() || wp_doing_ajax() || is_feed() || is_embed() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
 		return false;
 	}
 	$s = cmnr_get_settings();
-	if ( empty( $s['enabled'] ) || 'none' === $s['display'] ) {
+	if ( empty( $s['enabled'] ) || empty( $s[ $which ] ) ) {
 		return false;
 	}
-	if ( 'front' === $s['pages'] && ! is_front_page() ) {
+	$pages = 'banner' === $which ? $s['banner_pages'] : $s['pages'];
+	$ids   = 'banner' === $which ? $s['banner_page_ids'] : $s['page_ids'];
+	if ( 'front' === $pages && ! is_front_page() ) {
 		return false;
 	}
-	if ( 'selected' === $s['pages'] && ! cmnr_on_picked_page( $s ) ) {
+	if ( 'selected' === $pages && ! cmnr_on_picked_page( $ids ) ) {
 		return false;
 	}
 	$state = cmnr_state();
@@ -316,19 +362,21 @@ function cmnr_should_auto() {
 	/**
 	 * Filter whether the corner or banner menorah shows on this page.
 	 *
-	 * @param bool $show Whether to show it.
+	 * @param bool   $show  Whether to show it.
+	 * @param string $which corner or banner.
 	 */
-	return (bool) apply_filters( 'cmnr_show_menorah', true );
+	$cache[ $which ] = (bool) apply_filters( 'cmnr_show_menorah', true, $which );
+	return $cache[ $which ];
 }
 
 /**
- * Whether the current request is one of the pages picked in the settings.
+ * Whether the current request is one of the picked pages.
  *
- * @param array $s Settings.
+ * @param mixed $picked 'front' and page IDs.
  * @return bool
  */
-function cmnr_on_picked_page( $s ) {
-	$picked = is_array( $s['page_ids'] ) ? $s['page_ids'] : array();
+function cmnr_on_picked_page( $picked ) {
+	$picked = is_array( $picked ) ? $picked : array();
 	if ( in_array( 'front', $picked, true ) && is_front_page() ) {
 		return true;
 	}
@@ -359,7 +407,7 @@ add_action( 'admin_enqueue_scripts', 'cmnr_register_assets', 5 );
  * Enqueue assets only on pages that show the menorah.
  */
 function cmnr_enqueue_assets() {
-	if ( cmnr_should_auto() ) {
+	if ( cmnr_should_auto( 'corner' ) || cmnr_should_auto( 'banner' ) ) {
 		cmnr_enqueue();
 	}
 }
@@ -538,7 +586,7 @@ function cmnr_markup( $context, $force = null, $args = array() ) {
 
 	$html  = '<span class="' . esc_attr( implode( ' ', array_map( 'sanitize_html_class', $classes ) ) ) . '"';
 	$html .= ' data-cmnr="' . esc_attr( cmnr_script_config( $s, $force ) ) . '" data-night="' . (int) $night . '"';
-	$html .= $closable ? ' data-cmnr-closable="1"' : '';
+	$html .= $closable ? ' data-cmnr-closable="' . esc_attr( $context ) . '"' : '';
 	$html .= '>';
 
 	$html .= '<span class="cmnr__inner">';
@@ -577,7 +625,7 @@ function cmnr_markup( $context, $force = null, $args = array() ) {
 function cmnr_render_banner() {
 	static $done = false;
 	$s = cmnr_get_settings();
-	if ( $done || 'banner' !== $s['display'] || ! cmnr_should_auto() ) {
+	if ( $done || ! cmnr_should_auto( 'banner' ) ) {
 		return;
 	}
 	$done = true;
@@ -586,18 +634,17 @@ function cmnr_render_banner() {
 add_action( 'wp_body_open', 'cmnr_render_banner' );
 
 /**
- * Print the corner menorah, or the banner on themes without wp_body_open
+ * Print the corner menorah, and the banner on themes without wp_body_open
  * (the script then moves it to the top of the page).
  */
 function cmnr_render_footer() {
-	if ( ! cmnr_should_auto() ) {
-		return;
-	}
-	$s = cmnr_get_settings();
-	if ( 'corner' === $s['display'] ) {
-		echo cmnr_markup( 'corner' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in cmnr_markup().
-	} elseif ( 'banner' === $s['display'] && ! did_action( 'wp_body_open' ) ) {
+	if ( ! did_action( 'wp_body_open' ) ) {
 		cmnr_render_banner();
+	}
+	if ( cmnr_should_auto( 'corner' ) ) {
+		// The banner already says the message, so the corner leaves it out on pages with both.
+		$args = cmnr_should_auto( 'banner' ) ? array( 'message' => '' ) : array();
+		echo cmnr_markup( 'corner', null, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in cmnr_markup().
 	}
 }
 add_action( 'wp_footer', 'cmnr_render_footer' );
